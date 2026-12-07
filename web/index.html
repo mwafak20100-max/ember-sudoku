@@ -61,6 +61,8 @@ body {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
@@ -131,7 +133,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .meta .stat.warn b { color: var(--bad); }
 
 /* ---------- board ---------- */
-.board-wrap { position: relative; }
+.board-wrap { position: relative; width: clamp(190px, calc(100dvh - 320px), 100%); margin: 0 auto; }
+/* short windows: shrink the fixed rows so the pad always fits without scrolling */
+@media (max-height: 620px) {
+  #app { justify-content: flex-start; gap: 7px; padding-top: 6px; }
+  .key { height: 38px; font-size: 17px; border-radius: 9px; }
+  .tool { height: 38px; }
+  .top { padding-top: 0; }
+}
 .board {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
