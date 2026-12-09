@@ -90,6 +90,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @keyframes capyBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .win .capy-big { width: 56px; height: 56px; margin: 0 auto 6px; }
 .win .capy-big .capy { width: 56px; height: 56px; }
+.beatbar {
+  margin: 8px 12px 0; padding: 9px 12px; border-radius: 12px;
+  background: linear-gradient(180deg, #f4b860, #e89a3c); color: #241503;
+  font-size: 13px; font-weight: 650; text-align: center;
+}
+.beatbar.hidden { display: none; }
 .share-preview {
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px;
   padding: 14px; margin: 0 0 10px;
@@ -940,6 +946,26 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
   var BRIDGE = window.EmberBridge || null;
 
   var qs = new URLSearchParams(location.search);
+  /* ?beat=<seconds>&d=<yyyy-mm-dd>: a friend's time on today's board, carried by a shared link. */
+  var BEAT = null;
+  function readBeat() {
+    var b = parseInt(qs.get('beat'), 10), d = qs.get('d');
+    if (!b || b < 5 || !d || d !== dateKey(new Date())) return null;
+    return { sec: b };
+  }
+  function renderBeat() {
+    var bar = document.getElementById('beatBar');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'beatBar'; bar.className = 'beatbar';
+      var top = document.querySelector('.top');
+      if (top && top.parentNode) top.parentNode.insertBefore(bar, top.nextSibling); else document.body.appendChild(bar);
+    }
+    if (!BEAT || !S || !S.daily) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    bar.textContent = (S.done && S.seconds > 0)
+      ? (S.seconds < BEAT.sec ? 'You beat your friend: ' + fmtTime(S.seconds) + ' against ' + fmtTime(BEAT.sec) : 'Your friend finished in ' + fmtTime(BEAT.sec) + '. Try again tomorrow.')
+      : 'A friend finished today\'s board in ' + fmtTime(BEAT.sec) + '. Beat it!';
+  }
   var TIER_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', master: 'Master' };
   var TIER_DESC = {
     easy: 'Singles only. A calm warm-up.',
@@ -1311,11 +1337,18 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
     next.className = 'btn';
     next.textContent = S.daily ? 'Play a normal board' : 'Next board';
     next.onclick = function () { winEl.classList.add('hidden'); maybeInterstitial(); startGame(fromBank(S.tier), {}); };
-    card.appendChild(h); card.appendChild(sub); card.appendChild(stats); card.appendChild(share); card.appendChild(next);
+    card.appendChild(h); card.appendChild(sub); card.appendChild(stats);
+    if (BEAT && S.daily) {
+      var bl = document.createElement('div'); bl.className = 'sub'; bl.style.marginTop = '8px';
+      bl.textContent = S.seconds < BEAT.sec ? 'You beat your friend\'s ' + fmtTime(BEAT.sec) + '!' : 'Your friend did it in ' + fmtTime(BEAT.sec) + '.';
+      card.appendChild(bl);
+    }
+    card.appendChild(share); card.appendChild(next);
     capyState('happy');
     var big = card.querySelector('.capy'); if (big) big.classList.add('happy');
     winEl.appendChild(card);
     winEl.classList.remove('hidden');
+    renderBeat();
   }
 
   // ---------- hints ----------
@@ -1528,7 +1561,8 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
       grid.push(row);
     }
     lines.push(grid.join('\n'));
-    if (CONFIG.shareUrl) lines.push(CONFIG.shareUrl);
+    if (BEAT && S.daily && S.seconds < BEAT.sec) lines.splice(1, 0, 'I beat my friend\'s ' + fmtTime(BEAT.sec) + '.');
+    if (CONFIG.shareUrl) lines.push(CONFIG.shareUrl + (S.daily && S.seconds > 0 ? '?beat=' + S.seconds + '&d=' + S.daily : ''));
     return lines.join('\n');
   }
 
@@ -1704,6 +1738,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
 
   // ---------- boot ----------
   function boot() {
+    BEAT = readBeat();
     initTheme();
     var slot = document.getElementById('capySlot');
     if (slot) slot.outerHTML = CAPY_SVG;
@@ -1713,6 +1748,8 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
 
     var demo = qs.get('demo');
     if (demo) { runDemo(demo); return; }
+
+    if (BEAT) { startGame(buildDaily(), { daily: dateKey(new Date()) }); renderBeat(); return; }
 
     var saved = restore(load(KEY_SAVE, null));
     if (saved) {
