@@ -1802,6 +1802,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
       S = saved;
       render();
       if (S.done) showWin();
+      if (!playerName()) askName(function () {});
       return;
     }
     startGame(fromBank(qs.get('tier') || 'medium'), {});
