@@ -334,6 +334,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   * { animation: none !important; transition: none !important; }
 }
 
+.winmedal{margin:6px 0 2px}
+.wstar{font-size:44px;line-height:1;color:#ffb347;text-shadow:0 0 18px rgba(255,179,71,.55)}
+.wname{font-size:19px;font-weight:800;margin-top:4px;unicode-bidi:plaintext;word-break:break-word}
+#nameScrim{position:fixed;inset:0;background:rgba(12,8,6,.72);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+#nameScrim.on{display:flex}
+#nameCard{background:var(--card,#1c1512);color:inherit;border-radius:16px;padding:20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#nameCard h2{margin:0 0 6px;font-size:20px}
+#nameCard p{margin:0 0 12px;font-size:13px;opacity:.75}
+#nameIn{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:2px solid #ffb347;background:transparent;color:inherit;text-align:center;outline:none}
 </style>
 </head>
 <body>
@@ -375,6 +384,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 </div>
 
 <div id="hintCard" class="hintcard hidden"></div>
+<div id="nameScrim"><div id="nameCard">
+<h2>Your name</h2><p>It goes under your star when you solve a board.</p>
+<input id="nameIn" maxlength="14" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your name">
+<button class="btn primary" id="nameOk" style="width:100%;margin-top:12px">Start</button>
+</div></div>
 <div id="sheetHost"></div>
 <div id="toastHost"></div>
 
@@ -1315,6 +1329,28 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
     return n;
   }
 
+  // ---------- player name ----------
+  var NAME_KEY = 'ember.sudoku.name';
+  var pendingName = null;
+  function playerName() { return String(load(NAME_KEY, '') || '').trim(); }
+  function askName(cb) {
+    pendingName = cb;
+    var sc = $('nameScrim'), inp = $('nameIn');
+    inp.value = playerName();
+    sc.classList.add('on');
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  }
+  function saveName() {
+    var v = String($('nameIn').value || '').trim().slice(0, 14);
+    if (!v) { try { $('nameIn').focus(); } catch (e) {} return; }
+    store(NAME_KEY, v);
+    $('nameScrim').classList.remove('on');
+    var cb = pendingName; pendingName = null;
+    if (cb) cb();
+  }
+  $('nameOk').onclick = saveName;
+  $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveName(); } });
+
   // ---------- win ----------
   function showWin() {
     winEl.innerHTML = '';
@@ -1339,7 +1375,12 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
     next.className = 'btn';
     next.textContent = S.daily ? 'Play a normal board' : 'Next board';
     next.onclick = function () { winEl.classList.add('hidden'); maybeInterstitial(); startGame(fromBank(S.tier), {}); };
-    card.appendChild(h); card.appendChild(sub); card.appendChild(stats);
+    card.appendChild(h);
+    var medal = document.createElement('div'); medal.className = 'winmedal';
+    var starr = document.createElement('div'); starr.className = 'wstar'; starr.textContent = '\u2605';
+    var nm = document.createElement('div'); nm.className = 'wname'; nm.textContent = playerName() || 'Player';
+    medal.appendChild(starr); medal.appendChild(nm); card.appendChild(medal);
+    card.appendChild(sub); card.appendChild(stats);
     if (BEAT && S.daily) {
       var bl = document.createElement('div'); bl.className = 'sub'; bl.style.marginTop = '8px';
       bl.textContent = S.seconds < BEAT.sec ? 'You beat your friend\'s ' + fmtTime(BEAT.sec) + '!' : 'Your friend did it in ' + fmtTime(BEAT.sec) + '.';
@@ -1462,6 +1503,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
 
   // ---------- lifecycle ----------
   function startGame(gen, meta) {
+    if (!playerName() && !(meta && meta.demo)) { askName(function () { startGame(gen, meta); }); return; }
     S = blankState();
     S.tier = gen.tier || 'medium';
     S.seed = gen.seed || 0;
@@ -1554,6 +1596,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
   function shareText() {
     var label = S.daily ? 'Daily · ' + dayLabel(S.daily) : TIER_LABEL[S.tier];
     var lines = ['Ember Sudoku · ' + label];
+    lines[0] = (playerName() || 'Player') + ' · ' + lines[0];
     lines.push(fmtTime(S.seconds) + ' · ' + S.mistakes + (S.mistakes === 1 ? ' mistake' : ' mistakes') +
       ' · ' + S.hintsUsed + (S.hintsUsed === 1 ? ' hint' : ' hints'));
     var grid = [];
@@ -1578,7 +1621,8 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
 
   function shareOut(text) {
     if (BRIDGE && BRIDGE.inTelegram) { BRIDGE.share(CONFIG.shareUrl || '', text); return; }
-    if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+    var link = 'https://t.me/share/url?url=' + encodeURIComponent(CONFIG.shareUrl || '') + '&text=' + encodeURIComponent(text);
+    try { window.open(link, '_blank'); return; } catch (e) {}
     copyText(text);
   }
 
@@ -1768,9 +1812,9 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
     var tier = qs.get('tier') || 'medium';
     if (kind === 'daily' || kind === 'share') {
       var gen = buildDaily();
-      startGame(gen, { daily: dateKey(new Date()) });
+      startGame(gen, { daily: dateKey(new Date()), demo: true });
     } else {
-      startGame(fromBank(tier), {});
+      startGame(fromBank(tier), { demo: true });
     }
     S.seconds = kind === 'start' ? 0 : 7 * 60 + 24;
     if (kind === 'mid' || kind === 'hint' || kind === 'win' || kind === 'mistake' || kind === 'share') {
