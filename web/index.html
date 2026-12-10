@@ -1640,7 +1640,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
       pre.className = 'share-preview';
       var title = document.createElement('div');
       title.className = 'sp-title';
-      title.textContent = 'Ember Sudoku · ' + (S.daily ? 'Daily · ' + dayLabel(S.daily) : TIER_LABEL[S.tier]);
+      title.textContent = (playerName() || 'Player') + ' · Ember Sudoku · ' + (S.daily ? 'Daily · ' + dayLabel(S.daily) : TIER_LABEL[S.tier]);
       var line = document.createElement('div');
       line.className = 'sp-line';
       line.textContent = fmtTime(S.seconds) + ' · ' + S.mistakes + (S.mistakes === 1 ? ' mistake' : ' mistakes') +
