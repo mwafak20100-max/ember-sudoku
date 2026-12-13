@@ -910,7 +910,7 @@ window.EMBER_CONFIG = {"platform":"web","version":"1.0.0","ads":{"provider":"non
   }
   function dailyTier(date) {
     // Mon easy … Sun master
-    return TIER_ORDER[(date.getDay() + 6) % 7];
+    var _di = (date.getDay() + 6) % 7; return TIER_ORDER[Math.min(_di, TIER_ORDER.length - 1)];
   }
   function generateDaily(date) {
     var key = dailyKey(date);
