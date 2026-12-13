@@ -1332,7 +1332,7 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
   // ---------- player name ----------
   var NAME_KEY = 'ember.sudoku.name';
   var pendingName = null;
-  function playerName() { return String(load(NAME_KEY, '') || '').trim(); }
+  function playerName() { return String(load(NAME_KEY, '') || '').trim() || 'Player'; }   /* no name prompt: fixed name, saved name still wins */
   function askName(cb) {
     pendingName = cb;
     var sc = $('nameScrim'), inp = $('nameIn');
@@ -1503,7 +1503,6 @@ window.EMBER_BANK = {"easy":[559184891,707111416,1242314858,1538167908,165117322
 
   // ---------- lifecycle ----------
   function startGame(gen, meta) {
-    if (!playerName() && !(meta && meta.demo)) { askName(function () { startGame(gen, meta); }); return; }
     S = blankState();
     S.tier = gen.tier || 'medium';
     S.seed = gen.seed || 0;
